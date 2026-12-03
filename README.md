@@ -1,5 +1,7 @@
 # OSSTunnel2
 
+[中文](README.md) | [English](README_EN.md)
+
 使用Golang编写的，通过OSS中转TCP的隧道。支持普通 HTTP 及 HTTPS CONNECT。
 
 ## 功能
@@ -24,7 +26,15 @@ graph LR
 
 仓库的 [GitHub Actions](https://github.com/christarcher/osstunnel2/actions/workflows/build.yml) 在每次推送、Pull Request 或手动运行时，使用最新稳定版 Go 执行竞态测试和 `go vet`，然后调用 `scripts/build.sh` 交叉编译。
 
-打开成功的运行记录，在页面底部 **Artifacts** 下载 `osstunnel-binaries`，其中包含 Linux、Windows、macOS 的 amd64/arm64 共六个二进制文件，以及 `SHA256SUMS` 校验文件。构建产物保留 30 天；Linux/macOS 解压后需要执行 `chmod +x osstunnel-<系统>-<架构>`。
+打开成功的运行记录，在页面底部 **Artifacts** 下载 `osstunnel-binaries`，其中包含以下三个二进制文件，以及 `SHA256SUMS` 校验文件：
+
+| 平台 | 二进制文件 |
+| --- | --- |
+| Linux arm64 | `osstunnel-linux-arm64` |
+| Linux amd64（x86-64） | `osstunnel-linux-amd64` |
+| Windows x86-64（Go 中称为 amd64） | `osstunnel-windows-amd64.exe` |
+
+构建产物保留 30 天；Linux 解压后需要执行 `chmod +x osstunnel-linux-<架构>`。
 
 工作流配置位于 [.github/workflows/build.yml](.github/workflows/build.yml)，无需配置 Secrets。手动编译时，在上述 Actions 页面点击 **Run workflow**。
 

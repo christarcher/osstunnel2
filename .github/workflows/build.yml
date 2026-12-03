@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test and build six platforms
+    name: Test and build three platforms
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,7 +37,7 @@ jobs:
         run: go vet ./...
 
       - name: Cross-compile binaries
-        run: sh scripts/build.sh
+        run: sh scripts/build.sh linux/arm64 linux/amd64 windows/amd64
 
       - name: Generate checksums
         working-directory: bin

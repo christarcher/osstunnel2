@@ -2,7 +2,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p bin
-for build_target in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
+if [ "$#" -eq 0 ]; then
+    set -- linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64
+fi
+for build_target in "$@"; do
+    case "$build_target" in
+        linux/amd64|linux/arm64|windows/amd64|windows/arm64|darwin/amd64|darwin/arm64) ;;
+        *) printf 'Unsupported build target: %s\n' "$build_target" >&2; exit 1 ;;
+    esac
     target_os=${build_target%/*}
     target_arch=${build_target#*/}
     target_suffix=
