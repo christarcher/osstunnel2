@@ -110,6 +110,41 @@ Each underlying object request has a 10-second timeout. Network errors and HTTP 
 
 Each UUID identifies one client/server pair, supporting up to 128 simultaneous TCP connections. Generate a separate UUID for each pair. UUID format validation cannot prevent reuse: multiple clients using the same UUID will conflict. After a connection fails, the client exits; restart it to create a new session. The server waits for another client after the previous session times out. Connection resumption, UDP, SOCKS, and background management are not implemented.
 
+## Measured performance and cost
+
+This test verified anonymous **PUT, GET, HEAD, and DELETE** permissions, started both server and client, completed the handshake, and measured downloads and uploads. Both ends ran on the same sandbox machine using an OSS Singapore endpoint. The destination was `speed.cloudflare.com`; the single-connection direct baseline was approximately **67 MB/s download / 76 MB/s upload**.
+
+| Parameters (configured by the client) | Download | Upload |
+| --- | --- | --- |
+| Default: `parallel=4`, `batch=256 KiB` | 5.0–6.5 MB/s | 4.5 MB/s |
+| `parallel=16`, `batch=1 MiB` | **50.6 MB/s** | 39 MB/s |
+| Maximum: `parallel=32`, `batch=4 MiB` | **74.5 MB/s (about 600 Mbps)** | **56 MB/s (about 450 Mbps)** |
+
+With defaults, a 10MB download reached about 5.0 MB/s, while sustained large-file downloads reached about 6.5 MB/s. Sustained uploads were also tested, including a 50MB upload. The batch sizes in the table correspond to `-batch-size 262144`, `1048576`, and `4194304` bytes.
+
+- **Large-file throughput is highly sensitive to these settings.** Default throughput was about 1/12 of the maximum in this test. Waiting for ACK polling round trips was the main bottleneck; larger batches and more concurrency substantially improved throughput.
+- The measured download at maximum settings exceeded the single-connection direct baseline. Concurrent batches on the OSS leg can make fuller use of outbound bandwidth; `parallel=32` means up to 32 in-flight batches per direction.
+- **Small requests still have noticeable latency.** A 1KB request took approximately **0.26–0.39 seconds** end to end, including the CONNECT handshake and polling waits. Browsing can feel noticeably sluggish; large-file transfers are a better fit for these throughput settings.
+
+For large-file transfers, add these options to the client command. They are passed to the server during the handshake:
+
+```sh
+./osstunnel-linux-amd64 client \
+  -bucket https://YOUR-BUCKET.oss-ap-southeast-1.aliyuncs.com \
+  -uuid YOUR-UUID \
+  -parallel 32 -batch-size 4194304
+```
+
+### Estimated cost
+
+Under the pricing assumptions used in the earlier cost analysis, transferring **100MB still costs approximately CNY 0.05** at maximum settings, with traffic accounting for most of the cost. Assuming full batches of about 4MB, 100MB requires approximately **25 data PUT requests**, compared with roughly 400 at the default batch size, an order-of-magnitude reduction. This count excludes ACK, polling, and deletion requests; framing overhead and early flushes also affect the actual number of data PUTs.
+
+In this test environment and under these pricing assumptions, larger settings improved download speed by about 12 times while reducing write requests per unit of data, making them the recommended configuration for large-file transfers. CNY 0.05 is an estimate, not a bill measured during this test; actual costs depend on the bucket region, traffic direction, and OSS pricing.
+
+### Test environment and cleanup
+
+In a deployment with client and server on separate machines, end-to-end latency includes each end's network RTT to the OSS Singapore endpoint, and throughput may be lower than in this same-machine test. The tunnel automatically deleted all test objects, the processes were stopped, and temporary files were removed to avoid continued request charges from idle polling.
+
 ## Domain fronting
 
 With an HTTPS bucket endpoint, HTTP Host, TLS SNI, and the TCP connection address can be set independently:
