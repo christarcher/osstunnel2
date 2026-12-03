@@ -20,6 +20,14 @@ graph LR
     D <-->|"TCP，远端解析 DNS"| E["目标网站"]
 ```
 
+## 自动编译与下载
+
+仓库的 [GitHub Actions](https://github.com/christarcher/osstunnel2/actions/workflows/build.yml) 在每次推送、Pull Request 或手动运行时，使用最新稳定版 Go 执行竞态测试和 `go vet`，然后调用 `scripts/build.sh` 交叉编译。
+
+打开成功的运行记录，在页面底部 **Artifacts** 下载 `osstunnel-binaries`，其中包含 Linux、Windows、macOS 的 amd64/arm64 共六个二进制文件，以及 `SHA256SUMS` 校验文件。构建产物保留 30 天；Linux/macOS 解压后需要执行 `chmod +x osstunnel-<系统>-<架构>`。
+
+工作流配置位于 [.github/workflows/build.yml](.github/workflows/build.yml)，无需配置 Secrets。手动编译时，在上述 Actions 页面点击 **Run workflow**。
+
 ## 运行
 
 要求 Go 1.22 或更新版本。两端都需要访问同一个允许匿名 **PUT、GET、HEAD、DELETE** 的桶；不需要 LIST、COPY、AK/SK 或厂商 SDK。桶应使用可及时读取新对象的直接入口，避免缓存旧对象或 404 的 CDN。
