@@ -1,0 +1,5 @@
+/bin/
+/osstunnel
+*.exe
+*.test
+coverage.out
